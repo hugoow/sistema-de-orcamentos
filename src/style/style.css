@@ -134,7 +134,7 @@
       margin: 0 auto;
       padding: 13mm;
       background-color: var(--paper);
-      background-image: url('src/img/2026.png');
+      background-image: url('../img/2026.png');
       background-repeat: no-repeat;
       background-size: cover;
       box-shadow: 0 8px 30px #173c341c;
