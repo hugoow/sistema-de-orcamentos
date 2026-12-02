@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gerador de Orçamento | F.A MIX Concreto</title>
+  <style>
+    :root {
+      --ink: #182526;
+      --muted: #617071;
+      --green: #0059ff;
+      --green-dark: #004bd6;
+      --mint: #e8f3ef;
+      --line: #dce5e2;
+      --paper: #fff;
+      --canvas: #eef2f0;
+      --gold: #c99843;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--canvas);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      line-height: 1.45;
+    }
+    button, input, select, textarea { font: inherit; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      padding: 18px clamp(18px, 4vw, 52px);
+      color: white;
+      background: var(--green-dark);
+    }
+    .topbar strong { display: block; font-size: 15px; letter-spacing: .04em; }
+    .topbar span { display: block; margin-top: 2px; color: #c5ded6; font-size: 12px; }
+    .topbar button {
+      flex: 0 0 auto;
+      padding: 11px 17px;
+      border: 0;
+      border-radius: 8px;
+      color: var(--green-dark);
+      background: white;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .topbar button:hover { background: #e6f2ed; }
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(290px, 420px) minmax(0, 1fr);
+      gap: 24px;
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 24px;
+      align-items: start;
+    }
+    .editor {
+      position: sticky;
+      top: 16px;
+      max-height: calc(100vh - 32px);
+      overflow: auto;
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--paper);
+      box-shadow: 0 5px 20px #173c3410;
+    }
+    .editor h1 { margin: 0; font-size: 21px; }
+    .editor .intro { margin: 6px 0 18px; color: var(--muted); font-size: 13px; }
+    .field { gap: 5px; margin: 12px 0; }
+    .field label, .group-label { color: #344545; font-size: 12px; font-weight: 700; }
+    .field input, .item-row input, .item-row select {
+      width: 100%;
+      min-width: 0;
+      padding: 9px 10px;
+      border: 1px solid #cbd7d3;
+      border-radius: 7px;
+      color: var(--ink);
+      background: white;
+    }
+    .field textarea {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      min-height: 88px;
+      margin-top: 5px;
+      padding: 9px 10px;
+      border: 1px solid #cbd7d3;
+      border-radius: 7px;
+      color: var(--ink);
+      background: white;
+      line-height: 1.45;
+      resize: vertical;
+    }
+    .field input:focus, .field textarea:focus, .item-row input:focus, .item-row select:focus {
+      outline: 2px solid #8dc9b5;
+      border-color: var(--green);
+    }
+    .divider { height: 1px; margin: 18px 0; background: var(--line); }
+    .items-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; }
+    .items-heading button, .remove-item {
+      border: 0;
+      color: var(--green);
+      background: transparent;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .item-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(58px, .9fr) 68px 82px 28px;
+      gap: 7px;
+      align-items: center;
+      margin: 8px 0;
+    }
+    .item-labels {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(58px, .9fr) 68px 82px 28px;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .item-labels span:nth-child(n+3) { text-align: right; }
+    .item-row .qty { text-align: right; }
+    .remove-item { padding: 6px 0; font-size: 18px; }
+    .checkline { display: flex; align-items: flex-start; gap: 8px; margin: 15px 0; color: #344545; font-size: 13px; }
+    .checkline input { margin-top: 3px; accent-color: var(--green); }
+    .hint { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .preview-wrap { min-width: 0; overflow: auto; padding: 4px 0 20px; }
+    .preview-label { max-width: 210mm; margin: 0 auto 10px; color: var(--muted); font-size: 12px; }
+    .proposal {
+      width: min(100%, 210mm);
+      min-height: 297mm;
+      margin: 0 auto;
+      padding: 13mm;
+      background-color: var(--paper);
+      background-image: url('2026.png');
+      background-repeat: no-repeat;
+      background-size: cover;
+      box-shadow: 0 8px 30px #173c341c;
+      font-family: Arial, "Segoe UI", sans-serif;
+      font-size: 10.5pt;
+    }
+    .proposal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      padding-bottom: 18px;
+      border-bottom: 3px solid var(--green);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-mark img {
+         width: 12rem;
+    }
+    .brand-name { color: var(--green-dark); font-size: 17px; font-weight: 800; letter-spacing: .025em; }
+    .brand-sub { margin-top: 2px; color: var(--muted); font-size: 9pt; }
+    .doc-tag { text-align: right; }
+    .doc-tag .small { color: var(--muted); font-size: 8pt; letter-spacing: .12em; }
+    .doc-tag .number { margin-top: 4px; color: var(--green-dark); font-size: 13pt; font-weight: 800; }
+    .draft-note {
+      margin: 13px 0 17px;
+      padding: 8px 11px;
+      border-left: 3px solid var(--gold);
+      color: #695328;
+      background: #fbf5e9;
+      font-size: 8.5pt;
+    }
+    .totals{
+      display: none;
+    }
+    .proposal h1 { margin: 0 0 4px; color: var(--ink); font-size: 22pt; letter-spacing: -.035em; }
+    .subtitle { margin: 0 0 20px; color: var(--muted); font-size: 10pt; }
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 22px; }
+    .meta-card { min-height: 72px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 7px; }
+    .meta-card .label { margin-bottom: 5px; color: var(--green); font-size: 7.5pt; font-weight: 800; letter-spacing: .1em; }
+    .meta-card strong { display: block; font-size: 10pt; }
+    .meta-card span { display: block; margin-top: 3px; color: var(--muted); font-size: 8.5pt; }
+    .section-title { margin: 18px 0 9px; color: var(--green-dark); font-size: 9pt; font-weight: 800; letter-spacing: .1em; }
+    table { width: 100%; border-collapse: collapse; }
+    th { padding: 9px 8px; color: white; background: var(--green-dark); text-align: left; font-size: 8pt; letter-spacing: .035em; }
+    th:nth-child(n+2), td:nth-child(n+2) { text-align: right; }
+    td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 9pt; }
+    td .detail { display: block; margin-top: 3px; color: var(--muted); font-size: 8pt; }
+    .totals { width: min(100%, 290px); margin: 13px 0 0 auto; }
+    .totals td { padding: 5px 8px; border: 0; font-size: 9pt; }
+    .totals td:first-child { color: var(--muted); }
+    .totals .grand td { padding-top: 10px; border-top: 2px solid var(--green); color: var(--green-dark); font-size: 13pt; font-weight: 800; }
+    #proposal.hide-subtotal .subtotal-column { display: none; }
+    .conditions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .condition { padding: 9px 11px; border: 1px solid var(--line); border-radius: 6px; }
+    .condition strong { display: block; margin-bottom: 3px; color: var(--green-dark); font-size: 7.5pt; letter-spacing: .055em; }
+    .condition span { color: #3f4d4d; font-size: 8.5pt; }
+    #out-pump-condition, #out-tax { white-space: pre-line; }
+    .proposal-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 8pt;
+    }
+    .proposal-footer div{
+      background-color: var(--paper);
+      padding: 10px 25px;
+      border-radius: 10px;
+    }
+    .proposal-footer strong { display: block; margin-bottom: 3px; color: var(--ink); font-size: 9pt; }
+    .proposal-footer .right { text-align: right; }
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; padding: 14px; }
+      .editor { position: static; max-height: none; }
+      .preview-wrap { overflow: visible; }
+      .proposal { min-height: 0; }
+    }
+    @media (max-width: 520px) {
+      .topbar { padding: 13px 15px; }
+      .topbar button { padding: 9px 10px; font-size: 12px; }
+      .proposal { padding: 24px 18px; font-size: 9pt; }
+      .proposal-head { gap: 9px; }
+      .brand-name { font-size: 14px; }
+      .brand-mark { width: 36px; height: 36px; }
+      .meta-grid, .conditions { grid-template-columns: 1fr; }
+      .item-row { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) 50px 68px 22px; gap: 4px; }
+      .item-labels { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) 50px 68px 22px; gap: 4px; font-size: 9px; }
+      .item-row input, .item-row select { padding: 8px 5px; font-size: 12px; }
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      html, body { width: auto; min-height: 0; margin: 0; background: white; }
+      .topbar, .editor, .preview-label { display: none !important; }
+      .workspace { display: block; max-width: none; margin: 0; padding: 0; }
+      .preview-wrap { overflow: visible; padding: 0; }
+      .proposal {
+        width: 210mm;
+        height: 297mm;
+        min-height: 297mm;
+        margin: 0;
+        padding: 13mm;
+        background-position: center center;
+        background-size: 100% 100%;
+        box-shadow: none;
+      }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      table, .meta-grid, .conditions, .proposal-footer { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div><strong>F.A MIX CONCRETOS</strong><span>Gerador de proposta comercial</span></div>
+    <button type="button" id="print-button">Imprimir / salvar em PDF</button>
+  </header>
+
+  <main class="workspace">
+    <section class="editor" aria-label="Dados do orçamento">
+      <h1>Monte o orçamento</h1>
+      <p class="intro">Edite os dados e acompanhe a proposta ao lado. Para criar o PDF, escolha “Salvar como PDF” na janela de impressão.</p>
+
+      <div class="field"><label for="client">Cliente</label><input id="client" value="Prefeitura Municipal de Iporã"></div>
+      <div class="field"><label for="client-cnpj">CNPJ do cliente</label><input id="client-cnpj" value="75.738.484/0001-70"></div>
+      <div class="field"><label for="work">Obra</label><input id="work" value="Prefeitura Municipal de Iporã"></div>
+      <div class="field"><label for="attention">A/C</label><input id="attention" value="Prefeitura Municipal de Iporã"></div>
+      <div class="field"><label for="date">Data</label><input id="date" type="date" value="2026-11-27"></div>
+
+      <div class="divider"></div>
+      <div class="items-heading"><span class="group-label">CONCRETO E QUANTIDADES</span><button id="add-item" type="button">+ Adicionar</button></div>
+      <div class="item-labels" aria-hidden="true"><span>FCK</span><span>SLUMP</span><span>m³</span><span>R$/m³</span><span></span></div>
+      <div id="items">
+        <div class="item-row">
+          <select class="fck" aria-label="Resistência do concreto">
+            <option value="10">10 MPa</option><option value="20">20 MPa</option><option value="25" selected>25 MPa</option><option value="0">30 MPa</option><option value="40">40 MPa</option>
+          </select>
+          <input class="slump" type="text" value="S160" aria-label="Slump do concreto">
+          <input class="qty" type="number" min="0.1" step="0.1" value="0" aria-label="Quantidade em metros cúbicos">
+          <input class="unit-price" type="number" min="0" step="0.01" value="720" aria-label="Preço por metro cúbico">
+          <button class="remove-item" type="button" aria-label="Remover item">×</button>
+        </div>
+      </div>
+      <p class="hint">A tabela de preços original já está aplicada. Você também pode alterar o preço manualmente.</p>
+      <label class="checkline"><input id="include-subtotal" type="checkbox"><span>Mostrar subtotal no orçamento</span></label>
+
+  
+      <div class="field"><label for="pump">Texto Bomba</label>
+        <textarea id="pump">Bomba deslocamento até 20m³ R$1.400,00, acima de 20m³ R$70,00 a cada m³ solicitado</textarea>
+      </div>
+      <div class="field"><label for="payment">Pagamento</label><input id="payment" value="A combinar"></div>
+      <div class="field"><label for="validity">Validade da proposta</label><input id="validity" value="15 dias"></div>
+      <div class="field"><label for="contact">Contato</label><input id="contact" value="(44) 9978-2163"></div>
+      <div class="field"><label for="responsible">Responsável</label><input id="responsible" value="Wesley"></div>
+      <label class="checkline"><input id="include-tax" type="checkbox"><span>Incluir taxa de feriados?</span></label>
+      <div id="tax-textdiv" class="field"><label for="tax-text">Texto Taxa</label>
+        <textarea id="tax-text">Adicional de 15% por carga solicitada; não incluído no total acima. </textarea>
+      </div>
+    </section>
+
+    <section class="preview-wrap" aria-label="Prévia para impressão">
+      <p class="preview-label">Prévia da primeira página do PDF</p>
+      <article class="proposal" id="proposal">
+        <header class="proposal-head">
+          <div class="brand">
+            <div class="brand-mark"><img src="logo.png"></div>
+            <div><div class="brand-name">F.A MIX CONCRETOS</div><div class="brand-sub">Fornecimento de concreto • CNPJ 06.266.687/0002-79</div></div>
+          </div>
+          <div class="doc-tag"><div class="small">PROPOSTA COMERCIAL</div><div class="number" id="out-number"></div></div>
+        </header>
+
+        <h1>Proposta comercial</h1>
+        <p class="subtitle">Proposta comercial preparada para a obra informada abaixo.</p>
+
+        <div class="meta-grid">
+          <div class="meta-card"><div class="label">CLIENTE</div><strong id="out-client"></strong><span id="out-cnpj"></span></div>
+          <div class="meta-card"><div class="label">OBRA</div><strong id="out-work"></strong></div>
+          <div class="meta-card"><div class="label">DATA</div><strong id="out-date"></strong></div>
+          <div class="meta-card"><div class="label">A/C</div><strong id="out-attention"></strong></div>
+        </div>
+
+        <div class="section-title">ESPECIFICAÇÕES E PREÇOS</div>
+        <table>
+          <thead><tr><th>DESCRIÇÃO</th><th>SLUMP</th><th>QUANTIDADE</th><th>VALOR / m³</th><th class="subtotal-column">SUBTOTAL</th></tr></thead>
+          <tbody id="out-items"></tbody>
+        </table>
+        <table class="totals"><tbody>
+          <tr id="subtotal-summary"><td>Subtotal do concreto</td><td id="out-subtotal"></td></tr>
+          <tr id="pump-row"><td>Taxa de bombeamento</td><td id="out-pump"></td></tr>
+          <tr class="grand"><td>TOTAL DO ORÇAMENTO</td><td id="out-total"></td></tr>
+        </tbody></table>
+
+        <div class="section-title">CONDIÇÕES COMERCIAIS</div>
+        <div class="conditions">
+          <div class="condition"><strong>BOMBEAMENTO</strong><span id="out-pump-condition"></span></div>
+          <div id="tax" class="condition"><strong>DOMINGOS E FERIADOS</strong><span id="out-tax"></span></div>
+          <div class="condition"><strong>PAGAMENTO</strong><span id="out-payment"></span></div>
+          <div class="condition"><strong>VALIDADE</strong><span id="out-validity"></span></div>
+        </div>
+
+        <footer class="proposal-footer">
+          <div><strong>CONTATO</strong><span id="out-contact"></span></div>
+          <div class="right"><strong>RESPONSÁVEL</strong><span id="out-responsible"></span></div>
+        </footer>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const prices = { 10: 680, 20: 700, 25: 720, 30: 740, 40: 760 };
+      const byId = (id) => document.getElementById(id);
+      const money = (value) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+      const quantityFormat = (value) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(value);
+
+      function addItem(fck = '25', qty = '30', slump = 'S160', price = String(prices[fck])) {
+        const row = document.createElement('div');
+        row.className = 'item-row';
+        const select = document.createElement('select');
+        select.className = 'fck';
+        select.setAttribute('aria-label', 'Resistência do concreto');
+        Object.keys(prices).forEach((key) => {
+          const option = document.createElement('option');
+          option.value = key;
+          option.textContent = `${key} MPa`;
+          option.selected = key === String(fck);
+          select.appendChild(option);
+        });
+        const slumpInput = document.createElement('input');
+        slumpInput.className = 'slump'; slumpInput.type = 'text'; slumpInput.value = slump;
+        slumpInput.setAttribute('aria-label', 'Slump do concreto');
+        const qtyInput = document.createElement('input');
+        qtyInput.className = 'qty'; qtyInput.type = 'number'; qtyInput.min = '0.1'; qtyInput.step = '0.1'; qtyInput.value = qty;
+        qtyInput.setAttribute('aria-label', 'Quantidade em metros cúbicos');
+        const priceInput = document.createElement('input');
+        priceInput.className = 'unit-price'; priceInput.type = 'number'; priceInput.min = '0'; priceInput.step = '0.01'; priceInput.value = price;
+        priceInput.setAttribute('aria-label', 'Preço por metro cúbico');
+        const remove = document.createElement('button');
+        remove.className = 'remove-item'; remove.type = 'button'; remove.textContent = '×'; remove.setAttribute('aria-label', 'Remover item');
+        row.append(select, slumpInput, qtyInput, priceInput, remove);
+        byId('items').appendChild(row);
+        render();
+      }
+
+      function setText(id, value) { byId(id).textContent = value || '—'; }
+      function makeCell(text) { const cell = document.createElement('td'); cell.textContent = text; return cell; }
+      function formatDate(value) {
+        if (!value) return '—';
+        const [year, month, day] = value.split('-');
+        return `${day}/${month}/${year}`;
+      }
+
+      function render() {
+        setText('out-client', byId('client').value);
+        setText('out-cnpj', `CNPJ ${byId('client-cnpj').value}`);
+        setText('out-date', formatDate(byId('date').value));
+        setText('out-work', `${byId('work').value || '—'}`);
+        setText('out-attention', byId('attention').value);
+        setText('out-payment', byId('payment').value);
+        setText('out-validity', byId('validity').value);
+        setText('out-contact', byId('contact').value);
+        setText('out-responsible', byId('responsible').value);
+        setText('out-tax', byId('tax-text').value);
+        setText('out-pump-condition', byId('pump').value);
+        
+
+        const rows = [...document.querySelectorAll('.item-row')].map((row) => ({
+          fck: row.querySelector('.fck').value,
+          slump: row.querySelector('.slump').value,
+          qty: Math.max(0, Number(row.querySelector('.qty').value) || 0),
+          price: Math.max(0, Number(row.querySelector('.unit-price').value) || 0)
+        }));
+        const tbody = byId('out-items');
+        tbody.replaceChildren();
+        let concreteTotal = 0;
+        let quantityTotal = 0;
+        rows.forEach((item) => {
+          const subtotal = item.qty * item.price;
+          concreteTotal += subtotal;
+          quantityTotal += item.qty;
+          const tr = document.createElement('tr');
+          const description = makeCell(`Concreto usinado FCK ${item.fck} MPa`);
+          const subtotalCell = makeCell(money(subtotal));
+          subtotalCell.className = 'subtotal-column';
+          tr.append(description, makeCell(item.slump || '—'), makeCell(`${quantityFormat(item.qty)} m³`), makeCell(money(item.price)), subtotalCell);
+          tbody.appendChild(tr);
+        });
+
+        const showSubtotal = byId('include-subtotal').checked;
+        byId('proposal').classList.toggle('hide-subtotal', !showSubtotal);
+        byId('subtotal-summary').hidden = !showSubtotal;
+       
+
+        const hastx = byId('include-tax').checked;
+        byId('tax').hidden = !hastx;
+        byId('tax-textdiv').hidden = !hastx;
+      }
+
+      document.querySelectorAll('.editor input, .editor textarea').forEach((input) => input.addEventListener('input', render));
+      byId('items').addEventListener('input', (event) => {
+        if (event.target.classList.contains('fck') && event.target.closest('.item-row').dataset.priceEdited !== 'true') {
+          event.target.closest('.item-row').querySelector('.unit-price').value = prices[event.target.value];
+        }
+        if (event.target.classList.contains('unit-price')) event.target.closest('.item-row').dataset.priceEdited = 'true';
+        render();
+      });
+      byId('items').addEventListener('change', (event) => {
+        if (event.target.classList.contains('fck') && event.target.closest('.item-row').dataset.priceEdited !== 'true') {
+          event.target.closest('.item-row').querySelector('.unit-price').value = prices[event.target.value];
+        }
+        render();
+      });
+      byId('items').addEventListener('click', (event) => {
+        if (event.target.classList.contains('remove-item')) {
+          const rows = document.querySelectorAll('.item-row');
+          if (rows.length > 1) event.target.closest('.item-row').remove();
+          render();
+        }
+      });
+      byId('add-item').addEventListener('click', () => addItem());
+      byId('print-button').addEventListener('click', () => window.print());
+      render();
+    })();
+  </script>
+</body>
+</html>
